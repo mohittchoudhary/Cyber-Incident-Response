@@ -1,0 +1,27 @@
+[
+    {
+        "alert_type": "suspicious_login", "risk_score": 0.20, 
+        "user_role": "user", "location": "local", 
+        "previous_flags": 0, "time_of_day": "morning"
+    },
+    {
+        "alert_type": "multiple_failed_logins", "risk_score": 0.35, 
+        "user_role": "contractor", "location": "local", 
+        "previous_flags": 1, "time_of_day": "afternoon"
+    },
+    {
+        "alert_type": "suspicious_login", "risk_score": 0.25, 
+        "user_role": "user", "location": "local", 
+        "previous_flags": 0, "time_of_day": "night"
+    },
+    {
+        "alert_type": "abnormal_file_access", "risk_score": 0.30, 
+        "user_role": "user", "location": "local", 
+        "previous_flags": 0, "time_of_day": "morning"
+    },
+    {
+        "alert_type": "multiple_failed_logins", "risk_score": 0.40, 
+        "user_role": "user", "location": "local", 
+        "previous_flags": 2, "time_of_day": "afternoon"
+    }
+]

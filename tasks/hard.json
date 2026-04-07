@@ -1,0 +1,27 @@
+[
+    {
+        "alert_type": "data_exfiltration", "risk_score": 0.90, 
+        "user_role": "contractor", "location": "foreign", 
+        "previous_flags": 5, "time_of_day": "night"
+    },
+    {
+        "alert_type": "suspicious_file_access", "risk_score": 0.85, 
+        "user_role": "admin", "location": "local", 
+        "previous_flags": 3, "time_of_day": "afternoon"
+    },
+    {
+        "alert_type": "persistent_threat", "risk_score": 0.95, 
+        "user_role": "user", "location": "foreign", 
+        "previous_flags": 8, "time_of_day": "night"
+    },
+    {
+        "alert_type": "abnormal_download_volume", "risk_score": 0.80, 
+        "user_role": "admin", "location": "foreign", 
+        "previous_flags": 2, "time_of_day": "morning"
+    },
+    {
+        "alert_type": "data_exfiltration", "risk_score": 0.92, 
+        "user_role": "user", "location": "foreign", 
+        "previous_flags": 6, "time_of_day": "afternoon"
+    }
+]
