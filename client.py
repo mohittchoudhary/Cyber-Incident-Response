@@ -22,7 +22,7 @@ class CyberIncidentResponseEnv(
 
     def _step_payload(self, action: CIRAction) -> Dict[str, Any]:
         return {
-            "command": action.command,
+            "action": action.action,
         }
 
     def _parse_result(self, payload: Dict[str, Any]) -> StepResult[CIRObservationExtended]:

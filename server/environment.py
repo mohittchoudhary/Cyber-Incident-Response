@@ -177,7 +177,7 @@ class CyberIncidentResponseEnvironment(Environment):
 
     def step(self, action: CIRAction) -> Tuple[CIRObservation, CIRReward, bool, Dict]:
         self._state.step_count += 1
-        agent_action = action.command.lower()
+        agent_action = action.action.lower()
         c = self.current_case
         
         # Determine strict severity baseline

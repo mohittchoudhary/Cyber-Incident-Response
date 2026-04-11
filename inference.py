@@ -177,7 +177,7 @@ def main() -> None:
                 action_str = fallback_action(obs)
 
             try:
-                obs, reward, done, info = env.step(CIRAction(command=action_str))
+                obs, reward, done, info = env.step(CIRAction(action=action_str))
                 all_rewards.append(reward.value)
                 log_step(steps_taken, action_str, reward.value, done, error_msg)
             except Exception as env_exc:
