@@ -253,7 +253,7 @@ class CyberIncidentResponseEnvironment(Environment):
             if float(c["risk_score"]) > 0.95:
                 final_reward_val = 0.01
                 reasoning = "CATASTROPHIC FAILURE: Cyber Threat escalated beyond 95%. Network Breached."
-                done = True
+
 
         reward_obj = CIRReward(value=final_reward_val, reasoning=reasoning)
         

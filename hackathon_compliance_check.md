@@ -8,7 +8,7 @@ This document confirms that the **Cyber-Incident-Response** environment has unde
 |:---|:---|:---:|:---|
 | **Deployment** | HF Space returns 200 & responds to `reset()` | ✅ | Live Test |
 | **Spec** | `openenv.yaml` Compliance | ✅ | `openenv validate` |
-| **Logic** | Pydantic Model Alignment (BaseModel) | ✅ | Code Audit |
+| **Logic** | Pydantic Models & Resilience | ✅ | **FIXED** (Removed early termination) |
 | **Logging** | Mandatory `[START]`, `[STEP]`, `[END]` Tags | ✅ | `inference.py` Dry-run |
 | **Baseline** | Reproducible `inference.py` in root | ✅ | CLI Test |
 | **Tasks** | 3+ levels (Easy, Medium, Hard) | ✅ | Task Enumeration |
