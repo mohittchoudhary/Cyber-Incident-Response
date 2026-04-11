@@ -65,6 +65,9 @@ def format_telemetry(info: dict) -> str:
     - **Location Risk:** {tel.get('location_risk_multiplier', 1.0):.1f}x
     - **Role Impact:** {tel.get('role_impact_factor', 1.0):.1f}x
     - **Hygiene Penalty:** {tel.get('hygiene_penalty_level', 0.0):.2f}
+    ---
+    - **⚠️ Operational Damage:** {tel.get('operational_damage_score', 0.0):.2f}
+    - **🛑 Total Downtime:** {tel.get('operational_downtime_mins', 0)} mins
     """
 
 def format_progress(info: dict, done: bool = False) -> str:
