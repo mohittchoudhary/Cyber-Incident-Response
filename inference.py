@@ -39,7 +39,7 @@ Your task is to choose EXACTLY ONE action based on the following Sentinel Risk B
   - monitor     : Low risk (0.1 - 0.2). Keep track but no active intervention.
   - investigate : Medium risk (0.2 - 0.5). Needs closer inspection.
   - block       : High severity (0.5 - 0.8). Actively defend and block the threat.
-  - escalate    : Critical issue (> 0.8) or Data Exfiltration. Escalate immediately.
+  - escalate    : Critical issue (> 0.8) or ANY 'Data Exfiltration' alert.
 
 Respond in this EXACT format (no extra text):
 ACTION: <ignore|monitor|investigate|block|escalate>
