@@ -4,15 +4,12 @@ inference.py — Cyber Incident Response (SOC Agent)
 Runs the Cyber Incident Response RL environment with an LLM-based agent and outputs
 structured logs in the exact [START] / [STEP] / [END] OpenEnv format.
 
-Environment variables:
-    HF_TOKEN       (required)  — HuggingFace token used as API key
-    API_BASE_URL   (optional)  — Inference endpoint (default: https://api.openai.com/v1)
-    MODEL_NAME     (optional)  — Model to use (default: gpt-4o-mini)
+Includes a final benchmarking summary to demonstrate agent performance across difficulties.
 """
 
 import os
 import sys
-from typing import List, Optional
+from typing import List, Optional, Dict
 from pathlib import Path
 
 # Ensure project root is on sys.path
@@ -21,7 +18,6 @@ if _PROJECT_ROOT not in sys.path:
     sys.path.insert(0, _PROJECT_ROOT)
 
 from openai import OpenAI
-
 from server.environment import CyberIncidentResponseEnvironment
 from models import CIRAction
 
@@ -44,11 +40,6 @@ Your task is to choose EXACTLY ONE action from the following list:
   - investigate : Medium risk anomaly. Needs closer inspection.
   - block       : High severity incident. Actively defend and block the threat.
   - escalate    : Critical issue or Data Exfiltration. Escalate to the response team immediately.
-
-Decision heuristics:
-  - If Alert Type is "data_exfiltration" → always escalate.
-  - High risk score (> 0.8) → block (or escalate if critical).
-  - Do not arbitrarily block Admin users on low/medium risk.
 
 Respond in this EXACT format (no extra text):
 ACTION: <ignore|monitor|investigate|block|escalate>
@@ -139,11 +130,7 @@ def fallback_action(state) -> str:
             return "escalate"
         if getattr(state, "risk_score", 0.0) > 0.8:
             return "block"
-        if getattr(state, "risk_score", 0.0) > 0.5:
-            return "investigate"
-        if getattr(state, "risk_score", 0.0) > 0.2:
-            return "monitor"
-        return "ignore"
+        return "monitor"
     except AttributeError:
         return "monitor"
 
@@ -153,19 +140,22 @@ def fallback_action(state) -> str:
 def main() -> None:
     api_key = os.environ.get("HF_TOKEN") or os.environ.get("OPENAI_API_KEY")
     if not api_key:
-        print("ERROR: HF_TOKEN environment variable is required.", flush=True)
+        print("ERROR: HF_TOKEN / OPENAI_API_KEY environment variable is required.", flush=True)
         sys.exit(1)
 
-    client = OpenAI(base_url=API_BASE_URL, api_key=api_key)
+    try:
+        client = OpenAI(base_url=API_BASE_URL, api_key=api_key)
+        # Pre-flight connectivity/auth check
+        client.models.list()
+    except Exception as e:
+        print(f"🚨 CONNECTION ERROR: Failed to reach {API_BASE_URL}.\nDetails: {str(e)}", flush=True)
+        sys.exit(1)
 
+    stats: Dict[str, dict] = {}
     tasks = ["easy", "medium", "hard"]
-
     for difficulty in tasks:
-
         TASK_NAME = f"cyber-incident-response-{difficulty}"
-
         env = CyberIncidentResponseEnvironment(task_difficulty=difficulty)
-
         log_start(task=TASK_NAME, env="cir-openenv-v1", model=MODEL_NAME)
 
         obs = env.reset()
@@ -178,7 +168,6 @@ def main() -> None:
             error_msg: Optional[str] = None
             action_str: str = "monitor"
 
-            # 1) Try to use LLM for action selection
             try:
                 prompt = build_prompt(obs)
                 raw_response = call_llm(client, prompt)
@@ -187,44 +176,33 @@ def main() -> None:
                 error_msg = f"LLM Error: {str(exc)[:80]}".replace("\n", " ")
                 action_str = fallback_action(obs)
 
-            # 2) Execute action in Environment
             try:
-                action = CIRAction(command=action_str)
-                obs, reward, done, info = env.step(action)
-
+                obs, reward, done, info = env.step(CIRAction(command=action_str))
                 all_rewards.append(reward.value)
-
-                log_step(
-                    step=steps_taken,
-                    action=action_str,
-                    reward=reward.value,
-                    done=done,
-                    error=error_msg,
-                )
-
+                log_step(steps_taken, action_str, reward.value, done, error_msg)
             except Exception as env_exc:
-                error_msg = f"Env Error: {str(env_exc)[:80]}".replace("\n", " ")
-                log_step(
-                    step=steps_taken,
-                    action="error",
-                    reward=0.01,
-                    done=True,
-                    error=error_msg,
-                )
-                all_rewards.append(0.01)
+                log_step(steps_taken, "error", 0.01, True, str(env_exc)[:80])
                 break
 
-        # Assuming environment has no `compute_final_score`, we calculate mean:
-        # (Though we can just dynamically aggregate rewards)
         final_score = sum(all_rewards) / len(all_rewards) if all_rewards else 0.0
-        success: bool = final_score >= 0.60
+        success: bool = final_score >= 0.70
+        log_end(success, steps_taken, final_score, all_rewards)
+        
+        stats[difficulty] = {
+            "score": final_score,
+            "steps": steps_taken,
+            "success": "PASS" if success else "FAIL"
+        }
 
-        log_end(
-            success=success,
-            steps=steps_taken,
-            score=final_score,
-            rewards=all_rewards,
-        )
+    # ── Final Professional Benchmarking Summary ──
+    print("\n" + "="*45)
+    print(f"🕵️ SENTINEL EVALUATION BENCHMARK: {MODEL_NAME}")
+    print("="*45)
+    print(f"{'DIFFICULTY':<12} | {'SCORE':<8} | {'STEPS':<6} | {'STATUS'}")
+    print("-" * 45)
+    for diff, data in stats.items():
+        print(f"{diff.upper():<12} | {data['score']:.4f} | {data['steps']:<6} | {data['success']}")
+    print("="*45 + "\n")
 
 
 if __name__ == "__main__":

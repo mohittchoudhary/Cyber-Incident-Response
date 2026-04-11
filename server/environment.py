@@ -268,7 +268,14 @@ class CyberIncidentResponseEnvironment(Environment):
             obs = self._build_observation()
             
         info = {
-            "severity_classified": severity,
+            "sentinel_telemetry": {
+                "location_risk_multiplier": 1.5 if c["location"] == "foreign" else 1.0,
+                "role_impact_factor": 1.4 if c["user_role"] == "admin" else 1.0,
+                "hygiene_penalty_level": min(1.0, c.get("previous_flags", 0) * 0.1),
+                "severity_base": severity,
+                "scenario_index": min(self.current_idx + 1, len(self.scenarios)),
+                "total_scenarios": len(self.scenarios)
+            },
             "action_taken": agent_action,
             "base_reward": base_reward,
             "mean_score": sum(self.episode_rewards) / len(self.episode_rewards) if self.episode_rewards else 0.0
