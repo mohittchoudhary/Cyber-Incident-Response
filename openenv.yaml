@@ -6,9 +6,12 @@ app: "server.app:app"
 port: 7860
 
 metadata:
-  description: "Cyber Incident Response SOC Triage RL Environment"
+  description: "Advanced Cyber Incident Response SOC Triage RL Environment with Process Supervision"
   category: "Security"
   difficulty: "medium"
+  tags: ["soc", "triage", "cybersecurity", "process-supervision", "sentinel"]
+  author: "Mayank1337A"
+  repository: "https://github.com/hellseye/Cyber-Incident-Response"
 
 # Performance constraints
 resource_limits:

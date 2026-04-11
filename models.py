@@ -33,7 +33,10 @@ class CIRObservationExtended(CIRObservation):
     reward: Optional[float] = Field(None, description="Step reward value.")
     reward_reasoning: Optional[str] = Field(None, description="Reward explanation.")
     done: Optional[bool] = Field(None, description="Whether the episode has ended.")
-    info: Optional[Dict[str, Any]] = Field(None, description="Diagnostic metadata dict.")
+    info: Dict[str, Any] = Field(
+        default_factory=dict, 
+        description="Diagnostic metadata including Sentinel telemetry (location_risk, role_impact, hygiene_multiplier)."
+    )
 
 # Fast API requires these aliases explicitly.
 MyAction = CIRAction

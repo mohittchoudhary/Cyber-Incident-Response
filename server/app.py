@@ -54,35 +54,50 @@ import gradio as gr
 _env_session: Optional[CyberIncidentResponseEnvironment] = None
 _last_obs_session = None
 
+def format_telemetry(info: dict) -> str:
+    """Formats the Sentinel telemetry dict into a clean string."""
+    tel = info.get("sentinel_telemetry", {})
+    if not tel: return "Waiting for first step..."
+    
+    return f"""
+    ### 📡 Sentinel Risk Analysis
+    - **Base Severity:** {tel.get('severity_base', 'low').upper()}
+    - **Location Risk:** {tel.get('location_risk_multiplier', 1.0):.1f}x
+    - **Role Impact:** {tel.get('role_impact_factor', 1.0):.1f}x
+    - **Hygiene Penalty:** {tel.get('hygiene_penalty_level', 0.0):.2f}
+    """
+
 def handle_reset(difficulty: str):
     global _env_session, _last_obs_session
     _env_session = CyberIncidentResponseEnvironment(task_difficulty=difficulty.lower())
     _last_obs_session = _env_session.reset()
     status = "✅ Environment reset successfully!"
     reward_info = "Reward: 0.01 | Done: False"
-    return status, reward_info, json.dumps({"observation": _last_obs_session.model_dump()}, indent=2)
+    return status, reward_info, json.dumps({"observation": _last_obs_session.model_dump()}, indent=2), "Waiting for step..."
 
 def handle_step(action: str):
     global _env_session, _last_obs_session
-    if _env_session is None: return "⚠️ Please Reset first!", "", "{}"
+    if _env_session is None: return "⚠️ Please Reset first!", "", "{}", ""
     try:
         action_obj = CIRAction(command=action.lower())
         _last_obs_session, reward, done, info = _env_session.step(action_obj)
         status = f"✅ Step complete! {'🏁 Done!' if done else ''}"
         reward_info = f"Reward: {reward.value:.4f} | Done: {done}"
+        telemetry = format_telemetry(info)
         return status, reward_info, json.dumps({
             "obs": _last_obs_session.model_dump(), 
             "reward": reward.value, 
             "reasoning": reward.reasoning,
-            "done": done
-        }, indent=2)
+            "done": done,
+            "info": info
+        }, indent=2), telemetry
     except Exception as e:
-        return f"❌ Error: {str(e)}", "", "{}"
+        return f"❌ Error: {str(e)}", "", "{}", ""
 
 def handle_get_state():
     global _env_session, _last_obs_session
-    if _env_session is None or _last_obs_session is None: return "⚠️ No session.", "", "{}"
-    return "✅ State retrieved!", f"Step: {_env_session.state.step_count}", json.dumps({"obs": _last_obs_session.model_dump()}, indent=2)
+    if _env_session is None or _last_obs_session is None: return "⚠️ No session.", "", "{}", ""
+    return "✅ State retrieved!", f"Step: {_env_session.state.step_count}", json.dumps({"obs": _last_obs_session.model_dump()}, indent=2), "State refreshed."
 
 def run_security_audit(difficulty: str, user_token: str) -> Generator[str, None, None]:
     log_queue = queue.Queue(); accumulated = []
@@ -133,7 +148,7 @@ def run_security_audit(difficulty: str, user_token: str) -> Generator[str, None,
         if line == "__DONE__": break
         accumulated.append(line); yield "".join(accumulated)
 
-# ── UI  ──────────────────────────────────
+# ── UI Aesthetics (Restoration + Premium Assets) ──────────────────────────────────
 
 with gr.Blocks(
     title="Cyber Incident Response — SOC Agent",
@@ -141,15 +156,26 @@ with gr.Blocks(
     css="""
     .container { max-width: 1100px; margin: auto; }
     .json-output { font-family: 'Courier New', monospace; font-size: 13px; background: #0b1117 !important; }
-    .reward-badge { font-weight: bold; color: #ef4444; font-size: 15px; }
+    .reward-badge { font-weight: bold; color: #ef4444; font-size: 20px; text-shadow: 0 0 10px rgba(239, 68, 68, 0.4); }
     .status-box { background: #1a1e26; border: 1px solid #30363d; padding: 10px; border-radius: 6px; }
+    .telemetry-card { background: #0d1117; border-left: 4px solid #ef4444; padding: 15px; border-radius: 8px; }
     footer { display: none !important; }
     """
 ) as demo:
-    gr.Markdown("# 🛡️ Cyber Incident Response — SOC Agent")
-    gr.Markdown("An **OpenEnv-compatible** Reinforcement Learning environment for Cyber Security. The agent analyzes SIEM alerts and decides the optimal response: `ignore` • `monitor` • `investigate` • `block` • `escalate`")
+    # Premium Header Visual
+    with gr.Row():
+        gr.Image(
+            "soc_visual.png", 
+            show_label=False, 
+            interactive=False, 
+            elem_id="header-img",
+            height=300
+        )
 
-    with gr.Accordion("🔗 Connect to this environment", open=True):
+    gr.Markdown("# 🛡️ Cyber Incident Response — SOC Agent")
+    gr.Markdown("An **OpenEnv-compatible** RL environment specifically built for the **Meta OpenEnv Hackathon**. The agent triages SIEM alerts based on role, location, and risk metrics.")
+
+    with gr.Accordion("🔗 Connect to this environment", open=False):
         gr.Markdown("""
 ```python
 from client import CyberIncidentResponseEnv
@@ -157,8 +183,6 @@ from models import CIRAction
 with CyberIncidentResponseEnv(base_url="https://mayank1337a-cyber-incident-response.hf.space") as env:
     result = await env.reset()
 ```
-Or connect directly:  
-`env = CyberIncidentResponseEnv(base_url="https://mayank1337a-cyber-incident-response.hf.space")`
 """)
 
     with gr.Row():
@@ -179,11 +203,11 @@ Or connect directly:
 
     with gr.Row():
         with gr.Column():
-            gr.Markdown("### 🤝 Contribute to this environment")
-            gr.Markdown("Submit via pull request on HF Hub:\n`openenv fork Mayank1337A/Cyber-Incident-Response --hf`")
+            with gr.Accordion("📡 Sentinel Insights (Process Supervision)", open=True):
+                telemetry_disp = gr.Markdown("Waiting for first step...", elem_classes=["telemetry-card"])
         with gr.Column():
-            gr.Markdown("### 📖 README")
-            gr.Markdown("**Difficulties:** 🟢 Easy • 🟡 Medium • 🔴 Hard\nRewards range 0.01 – 0.99. Foreign admin logins multiplier risk.")
+            gr.Markdown("### 🤝 Contribute")
+            gr.Markdown("OpenEnv environment: `Mayank1337A/Cyber-Incident-Response`.")
 
     with gr.Accordion("🔍 AI Sentinel Audit (LLM Agent)", open=False):
         with gr.Row():
@@ -194,12 +218,13 @@ Or connect directly:
             with gr.Column(scale=2):
                 a_logs = gr.Textbox(label="Sentinel Logs", lines=10, interactive=False)
 
-    btn_reset.click(handle_reset, [diff_dd], [status_disp, reward_disp, json_out])
-    btn_step.click(handle_step, [act_dd], [status_disp, reward_disp, json_out])
-    btn_state.click(handle_get_state, [], [status_disp, reward_disp, json_out])
+    btn_reset.click(handle_reset, [diff_dd], [status_disp, reward_disp, json_out, telemetry_disp])
+    btn_step.click(handle_step, [act_dd], [status_disp, reward_disp, json_out, telemetry_disp])
+    btn_state.click(handle_get_state, [], [status_disp, reward_disp, json_out, telemetry_disp])
     btn_audit.click(run_security_audit, [a_diff, a_token], [a_logs])
 
 # ── MOUNT GRADIO LAST ──────────────────────────────────────────────────────────
+# Mounting at root / ensures immediate accessibility on HF Spaces
 app = gr.mount_gradio_app(app, demo, path="/")
 
 def main():
