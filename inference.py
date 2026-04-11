@@ -152,6 +152,7 @@ def main() -> None:
         sys.exit(1)
 
     tasks = ["easy", "medium", "hard"]
+    for difficulty in tasks:
         TASK_NAME = f"cyber-incident-response-{difficulty}"
         env = CyberIncidentResponseEnvironment(task_difficulty=difficulty)
         log_start(task=TASK_NAME, env="cir-openenv-v1", model=MODEL_NAME)
