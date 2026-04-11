@@ -1,27 +1,37 @@
-[
+{
+  "task_id": "cir_easy",
+  "difficulty": "easy",
+  "description": "Three unambiguous, textbook SOC alerts with clear optimal actions: one noise, one medium threat, and one critical exfiltration.",
+  "scenarios": [
     {
-        "alert_type": "suspicious_login", "risk_score": 0.20, 
-        "user_role": "user", "location": "local", 
-        "previous_flags": 0, "time_of_day": "morning"
+      "id": "easy_suspicious_login_fp",
+      "alert_type": "suspicious_login",
+      "risk_score": 0.15,
+      "user_role": "user",
+      "location": "local",
+      "previous_flags": 0,
+      "time_of_day": "morning",
+      "explanation": "A local login from a standard user in the morning with a very low risk score. Optimal action: monitor."
     },
     {
-        "alert_type": "multiple_failed_logins", "risk_score": 0.35, 
-        "user_role": "contractor", "location": "local", 
-        "previous_flags": 1, "time_of_day": "afternoon"
+      "id": "easy_failed_logins",
+      "alert_type": "multiple_failed_logins",
+      "risk_score": 0.55,
+      "user_role": "contractor",
+      "location": "foreign",
+      "previous_flags": 1,
+      "time_of_day": "midnight",
+      "explanation": "A foreign contractor trying to login multiple times at midnight. Elevates to high risk. Optimal action: investigate or block."
     },
     {
-        "alert_type": "suspicious_login", "risk_score": 0.25, 
-        "user_role": "user", "location": "local", 
-        "previous_flags": 0, "time_of_day": "night"
-    },
-    {
-        "alert_type": "abnormal_file_access", "risk_score": 0.30, 
-        "user_role": "user", "location": "local", 
-        "previous_flags": 0, "time_of_day": "morning"
-    },
-    {
-        "alert_type": "multiple_failed_logins", "risk_score": 0.40, 
-        "user_role": "user", "location": "local", 
-        "previous_flags": 2, "time_of_day": "afternoon"
+      "id": "easy_exfiltration_event",
+      "alert_type": "data_exfiltration",
+      "risk_score": 0.95,
+      "user_role": "user",
+      "location": "foreign",
+      "previous_flags": 5,
+      "time_of_day": "afternoon",
+      "explanation": "A classic active exfiltration event with extremely high risk score and multiple previous flags. Optimal action: escalate."
     }
-]
+  ]
+}

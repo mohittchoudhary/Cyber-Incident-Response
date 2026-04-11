@@ -3,32 +3,31 @@
 
 """Cyber Incident Response Env Environment Client."""
 
-from typing import Dict
+from typing import Dict, Any
 
 from openenv.core import EnvClient
 from openenv.core.client_types import StepResult
 from openenv.core.env_server.types import State
 
 try:
-    from .models import CIRAction, CIRObservation
+    from .models import CIRAction, CIRObservationExtended
 except ImportError:
-    from models import CIRAction, CIRObservation
-
-
+    from models import CIRAction, CIRObservationExtended
+ 
 
 class CyberIncidentResponseEnv(
-    EnvClient[CIRAction, CIRObservation, State]
+    EnvClient[CIRAction, CIRObservationExtended, State]
 ):
     """Client for the Cyber Incident Response Env Environment."""
 
-    def _step_payload(self, action: CIRAction) -> Dict:
+    def _step_payload(self, action: CIRAction) -> Dict[str, Any]:
         return {
             "command": action.command,
         }
 
-    def _parse_result(self, payload: Dict) -> StepResult[CIRObservation]:
+    def _parse_result(self, payload: Dict[str, Any]) -> StepResult[CIRObservationExtended]:
         obs_data = payload.get("observation", {})
-        observation = CIRObservation(
+        observation = CIRObservationExtended(
             alert_type=obs_data.get("alert_type", ""),
             risk_score=obs_data.get("risk_score", 0.0),
             user_role=obs_data.get("user_role", ""),
@@ -40,7 +39,8 @@ class CyberIncidentResponseEnv(
             best_action=obs_data.get("best_action"),
             done=payload.get("done", False),
             reward=payload.get("reward"),
-            metadata=obs_data.get("metadata", {}),
+            reward_reasoning=obs_data.get("reward_reasoning"),
+            info=obs_data.get("info", {}),
         )
 
         return StepResult(
@@ -49,7 +49,7 @@ class CyberIncidentResponseEnv(
             done=payload.get("done", False),
         )
 
-    def _parse_state(self, payload: Dict) -> State:
+    def _parse_state(self, payload: Dict[str, Any]) -> State:
         return State(
             episode_id=payload.get("episode_id"),
             step_count=payload.get("step_count", 0),

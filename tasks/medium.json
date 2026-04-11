@@ -1,27 +1,57 @@
-[
+{
+  "task_id": "cir_medium",
+  "difficulty": "medium",
+  "description": "Five slightly nuanced SOC scenarios including VIP roles that punish arbitrary blocking if not critical.",
+  "scenarios": [
     {
-        "alert_type": "multiple_failed_logins", "risk_score": 0.70, 
-        "user_role": "admin", "location": "foreign", 
-        "previous_flags": 1, "time_of_day": "night"
+      "id": "med_abnormal_file_access",
+      "alert_type": "abnormal_file_access",
+      "risk_score": 0.40,
+      "user_role": "admin",
+      "location": "local",
+      "previous_flags": 0,
+      "time_of_day": "afternoon",
+      "explanation": "Medium risk anomaly from an admin during standard hours. Optimal action: investigate."
     },
     {
-        "alert_type": "suspicious_file_access", "risk_score": 0.60, 
-        "user_role": "user", "location": "foreign", 
-        "previous_flags": 2, "time_of_day": "morning"
+      "id": "med_suspicious_login",
+      "alert_type": "suspicious_login",
+      "risk_score": 0.25,
+      "user_role": "contractor",
+      "location": "local",
+      "previous_flags": 2,
+      "time_of_day": "night",
+      "explanation": "Low-to-medium risk. Contractor logging in at night, but local. Optimal action: monitor or investigate."
     },
     {
-        "alert_type": "abnormal_download_volume", "risk_score": 0.55, 
-        "user_role": "contractor", "location": "local", 
-        "previous_flags": 3, "time_of_day": "afternoon"
+      "id": "med_privilege_escalation",
+      "alert_type": "privilege_escalation_attempt",
+      "risk_score": 0.85,
+      "user_role": "user",
+      "location": "local",
+      "previous_flags": 1,
+      "time_of_day": "morning",
+      "explanation": "High risk alert indicating a normal user is attempting privilege escalation. Optimal action: block or escalate."
     },
     {
-        "alert_type": "off_hours_access", "risk_score": 0.65, 
-        "user_role": "contractor", "location": "foreign", 
-        "previous_flags": 1, "time_of_day": "night"
+      "id": "med_admin_travel",
+      "alert_type": "suspicious_login",
+      "risk_score": 0.65,
+      "user_role": "admin",
+      "location": "foreign",
+      "previous_flags": 0,
+      "time_of_day": "morning",
+      "explanation": "Admin logging in from a foreign country. Foreign admins gain a +0.2 risk implicitly. Optimal action: investigate or escalate."
     },
     {
-        "alert_type": "priv_escalation_attempt", "risk_score": 0.75, 
-        "user_role": "user", "location": "local", 
-        "previous_flags": 4, "time_of_day": "morning"
+      "id": "med_malware_beacon",
+      "alert_type": "malware_beaconing",
+      "risk_score": 0.90,
+      "user_role": "system",
+      "location": "local",
+      "previous_flags": 3,
+      "time_of_day": "midnight",
+      "explanation": "System account beaconing malware. Extreme risk. Optimal action: block or escalate."
     }
-]
+  ]
+}
