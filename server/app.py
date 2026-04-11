@@ -220,7 +220,12 @@ with CyberIncidentResponseEnv(base_url="https://mayank1337a-cyber-incident-respo
             # Progress Tracker UI
             progress_disp = gr.Markdown("#### 🎯 Mission Progress: N/A", elem_classes=["progress-bar"])
             
-            diff_dd = gr.Dropdown(choices=["Easy", "Medium", "Hard"], value="Easy", label="Threat Level")
+            diff_dd = gr.Dropdown(
+                choices=["Easy", "Medium", "Hard"], 
+                value="Easy", 
+                label="Threat Level",
+                info="Changing the level automatically resets the session."
+            )
             act_dd = gr.Dropdown(choices=["ignore", "monitor", "investigate", "block", "escalate"], value="monitor", label="SOC Action")
             with gr.Row():
                 btn_step = gr.Button("▶ Step", variant="primary")
@@ -251,6 +256,9 @@ with CyberIncidentResponseEnv(base_url="https://mayank1337a-cyber-incident-respo
             with gr.Column(scale=2):
                 a_logs = gr.Textbox(label="Benchmark Logs", lines=10, interactive=False)
 
+    # Automatic Reset when difficulty is changed
+    diff_dd.change(handle_reset, [diff_dd], [status_disp, reward_disp, json_out, telemetry_disp, progress_disp])
+    
     btn_reset.click(handle_reset, [diff_dd], [status_disp, reward_disp, json_out, telemetry_disp, progress_disp])
     btn_step.click(handle_step, [act_dd], [status_disp, reward_disp, json_out, telemetry_disp, progress_disp])
     btn_state.click(handle_get_state, [], [status_disp, reward_disp, json_out, telemetry_disp, progress_disp])
