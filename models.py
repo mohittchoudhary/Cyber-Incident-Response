@@ -4,7 +4,7 @@ from pydantic import Field, BaseModel
 class CIRAction(BaseModel):
     """Action for the Cyber Incident Response Environment."""
 
-    command: Literal["ignore", "monitor", "investigate", "block", "escalate"] = Field(
+    action: Literal["ignore", "monitor", "investigate", "block", "escalate"] = Field(
         ..., description="The action to take in response to the cyber incident."
     )
 

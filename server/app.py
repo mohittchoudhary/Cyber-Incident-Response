@@ -21,7 +21,7 @@ if _PROJECT_ROOT not in sys.path:
 
 # ── Global Environment Variables ─────────────────────────────────────────────
 MODEL_NAME: str = os.environ.get("MODEL_NAME", "gpt-4o-mini")
-API_BASE_URL: str = os.environ.get("API_BASE_URL", "https://api.openai.com/v1")
+API_BASE_URL: str = os.environ.get("API_BASE_URL", "https://router.huggingface.co/v1")
 HF_TOKEN: str = os.environ.get("HF_TOKEN", "")
 
 try:
@@ -36,14 +36,14 @@ except ImportError as exc:
     raise ImportError("openenv-core is required. Install with: pip install openenv-core") from exc
 
 from fastapi import FastAPI
-from models import CIRAction, CIRObservationExtended
+from models import MyAction, MyObservation
 from server.environment import MyEnvironment, CyberIncidentResponseEnvironment
 
 # Initialize the OpenEnv backend app
 app: FastAPI = create_app(
     MyEnvironment,
-    CIRAction,
-    CIRObservationExtended,
+    MyAction,
+    MyObservation,
     env_name="cyber_incident_response",
     max_concurrent_envs=4,
 )
@@ -167,7 +167,7 @@ def run_security_audit(difficulty: str, user_token: str, api_base: str, model_na
                         for line in content.splitlines():
                             if "ACTION:" in line.upper(): act_str = line.split(":")[-1].strip().lower()
                         
-                        obs, reward, done, _ = env.step(CIRAction(command=act_str))
+                        obs, reward, done, _ = env.step(MyAction(action=act_str))
                         log_queue.put(f"[STEP] step={step} action={act_str} reward={reward.value:.4f} done={str(done).lower()}\n")
                     except Exception as step_e:
                         log_queue.put(f"⚠️ Step Failure: {str(step_e)}\n"); break
