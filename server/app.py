@@ -133,7 +133,7 @@ def run_security_audit(difficulty: str, user_token: str) -> Generator[str, None,
         if line == "__DONE__": break
         accumulated.append(line); yield "".join(accumulated)
 
-# ── UI Aesthetics (Exact AppSec Match) ──────────────────────────────────
+# ── UI  ──────────────────────────────────
 
 with gr.Blocks(
     title="Cyber Incident Response — SOC Agent",
@@ -200,7 +200,6 @@ Or connect directly:
     btn_audit.click(run_security_audit, [a_diff, a_token], [a_logs])
 
 # ── MOUNT GRADIO LAST ──────────────────────────────────────────────────────────
-# Mounting at root / ensures immediate accessibility on HF Spaces
 app = gr.mount_gradio_app(app, demo, path="/")
 
 def main():
