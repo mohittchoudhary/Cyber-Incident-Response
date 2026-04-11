@@ -1,7 +1,17 @@
 spec_version: 1
-name: cyber_incident_response_env
-type: space
-runtime: fastapi
-app: server.app:app
+name: "cyber_incident_response"
+type: "space"
+runtime: "fastapi"
+app: "server.app:app"
 port: 7860
 
+metadata:
+  description: "Cyber Incident Response SOC Triage RL Environment"
+  category: "Security"
+  difficulty: "medium"
+
+# Performance constraints
+resource_limits:
+  cpu: 2
+  memory: "4Gi"
+  timeout: 30
