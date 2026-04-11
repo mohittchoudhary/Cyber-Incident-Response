@@ -121,10 +121,13 @@ def handle_get_state():
         done=(_env_session.current_idx >= len(_env_session.scenarios))
     )
 
-def run_security_audit(difficulty: str, user_token: str) -> Generator[str, None, None]:
+def run_security_audit(difficulty: str, user_token: str, api_base: str, model_name: str) -> Generator[str, None, None]:
     log_queue = queue.Queue(); accumulated = []
     def _run():
         token = user_token.strip() or HF_TOKEN
+        base_url = api_base.strip() or API_BASE_URL
+        model = model_name.strip() or MODEL_NAME
+        
         if not token:
             log_queue.put("❌ ERROR: HF_TOKEN / API Key is required.\n")
             log_queue.put("__DONE__"); return
@@ -133,7 +136,7 @@ def run_security_audit(difficulty: str, user_token: str) -> Generator[str, None,
             log_queue.put("__DONE__"); return
             
         try:
-            client = OpenAI(base_url=API_BASE_URL, api_key=token)
+            client = OpenAI(base_url=base_url, api_key=token)
             # Connectivity check
             client.models.list()
         except Exception as e:
@@ -145,14 +148,14 @@ def run_security_audit(difficulty: str, user_token: str) -> Generator[str, None,
         for d in tasks:
             try:
                 env = CyberIncidentResponseEnvironment(task_difficulty=d)
-                log_queue.put(f"[START]\n# task=cyber-{d} env=cir-v1 model={MODEL_NAME}\n")
+                log_queue.put(f"[START]\n# task=cyber-{d} env=cir-v1 model={model}\n")
                 obs = env.reset()
                 done = False; step = 0
                 while not done:
                     step += 1
                     try:
                         res = client.chat.completions.create(
-                            model=MODEL_NAME,
+                            model=model,
                             messages=[
                                 {"role":"system","content":"SOC Analyst. Respond with ACTION: <ignore|monitor|investigate|block|escalate>"},
                                 {"role":"user","content":str(obs)}
@@ -220,7 +223,12 @@ with CyberIncidentResponseEnv(base_url="https://mayank1337a-cyber-incident-respo
             # Progress Tracker UI
             progress_disp = gr.Markdown("#### 🎯 Mission Progress: N/A", elem_classes=["progress-bar"])
             
-            diff_dd = gr.Dropdown(choices=["Easy", "Medium", "Hard"], value="Easy", label="Threat Level")
+            diff_dd = gr.Dropdown(
+                choices=["Easy", "Medium", "Hard"], 
+                value="Easy", 
+                label="Threat Level",
+                info="Changing the level automatically resets the session."
+            )
             act_dd = gr.Dropdown(choices=["ignore", "monitor", "investigate", "block", "escalate"], value="monitor", label="SOC Action")
             with gr.Row():
                 btn_step = gr.Button("▶ Step", variant="primary")
@@ -237,6 +245,14 @@ with CyberIncidentResponseEnv(base_url="https://mayank1337a-cyber-incident-respo
         with gr.Column():
             with gr.Accordion("📡 Sentinel Insights (Process Supervision)", open=True):
                 telemetry_disp = gr.Markdown("Waiting for first step...", elem_classes=["telemetry-card"])
+                gr.Markdown("""
+                ---
+                #### 📖 Sentinel Legend
+                - **Base Severity:** The intrinsic threat level of the incident type.
+                - **Location Risk:** Multiplier (1.5x) applied if access originates from a `foreign` location.
+                - **Role Impact:** Multiplier (1.4x) applied for `admin` or `system` account alerts.
+                - **Hygiene Penalty:** Linear increase based on the user's historical `previous_flags`.
+                """)
         with gr.Column():
             gr.Markdown("### 🤝 Contribute")
             gr.Markdown("OpenEnv environment: `Mayank1337A/Cyber-Incident-Response`.")
@@ -246,15 +262,44 @@ with CyberIncidentResponseEnv(base_url="https://mayank1337a-cyber-incident-respo
         with gr.Row():
             with gr.Column(scale=1):
                 a_token = gr.Textbox(label="API Key / HF Token", placeholder="sk-... or hf_...", type="password")
+                
+                with gr.Row():
+                    a_preset = gr.Dropdown(
+                        choices=["OpenAI", "HuggingFace", "OpenRouter"], 
+                        value="OpenAI", 
+                        label="Endpoint Preset"
+                    )
+                    a_model = gr.Textbox(label="Model Name", value="gpt-4o-mini", placeholder="e.g. gpt-4o")
+                
+                a_base = gr.Textbox(label="Base URL", value="https://api.openai.com/v1", placeholder="https://...")
+                
                 a_diff = gr.Dropdown(choices=["easy", "medium", "hard", "all"], value="easy", label="Audit Task Range")
                 btn_audit = gr.Button("🚀 Run Benchmark", variant="primary")
             with gr.Column(scale=2):
-                a_logs = gr.Textbox(label="Benchmark Logs", lines=10, interactive=False)
+                a_logs = gr.Textbox(label="Benchmark Logs", lines=12, interactive=False)
 
+    def update_preset(preset):
+        urls = {
+            "OpenAI": "https://api.openai.com/v1",
+            "HuggingFace": "https://api-inference.huggingface.co/v1",
+            "OpenRouter": "https://openrouter.ai/api/v1"
+        }
+        models = {
+            "OpenAI": "gpt-4o-mini",
+            "HuggingFace": "Qwen/Qwen2.5-7B-Instruct",
+            "OpenRouter": "google/gemini-2.0-flash-lite-001"
+        }
+        return urls.get(preset, "https://api.openai.com/v1"), models.get(preset, "gpt-4o-mini")
+
+    a_preset.change(update_preset, [a_preset], [a_base, a_model])
+
+    # Automatic Reset when difficulty is changed
+    diff_dd.change(handle_reset, [diff_dd], [status_disp, reward_disp, json_out, telemetry_disp, progress_disp])
+    
     btn_reset.click(handle_reset, [diff_dd], [status_disp, reward_disp, json_out, telemetry_disp, progress_disp])
     btn_step.click(handle_step, [act_dd], [status_disp, reward_disp, json_out, telemetry_disp, progress_disp])
     btn_state.click(handle_get_state, [], [status_disp, reward_disp, json_out, telemetry_disp, progress_disp])
-    btn_audit.click(run_security_audit, [a_diff, a_token], [a_logs])
+    btn_audit.click(run_security_audit, [a_diff, a_token, a_base, a_model], [a_logs])
 
 # ── MOUNT GRADIO LAST ──────────────────────────────────────────────────────────
 app = gr.mount_gradio_app(app, demo, path="/")

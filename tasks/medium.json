@@ -11,7 +11,8 @@
       "location": "local",
       "previous_flags": 0,
       "time_of_day": "afternoon",
-      "explanation": "Medium risk anomaly from an admin during standard hours. Optimal action: investigate."
+      "is_fp": true,
+      "explanation": "Medium risk anomaly from an admin during standard hours. Optimal action: investigate or ignore (as false positive noise)."
     },
     {
       "id": "med_suspicious_login",
@@ -21,6 +22,7 @@
       "location": "local",
       "previous_flags": 2,
       "time_of_day": "night",
+      "is_fp": false,
       "explanation": "Low-to-medium risk. Contractor logging in at night, but local. Optimal action: monitor or investigate."
     },
     {
@@ -31,6 +33,7 @@
       "location": "local",
       "previous_flags": 1,
       "time_of_day": "morning",
+      "is_fp": false,
       "explanation": "High risk alert indicating a normal user is attempting privilege escalation. Optimal action: block or escalate."
     },
     {
@@ -41,6 +44,7 @@
       "location": "foreign",
       "previous_flags": 0,
       "time_of_day": "morning",
+      "is_fp": false,
       "explanation": "Admin logging in from a foreign country. Foreign admins gain a +0.2 risk implicitly. Optimal action: investigate or escalate."
     },
     {
@@ -51,6 +55,7 @@
       "location": "local",
       "previous_flags": 3,
       "time_of_day": "midnight",
+      "is_fp": false,
       "explanation": "System account beaconing malware. Extreme risk. Optimal action: block or escalate."
     }
   ]

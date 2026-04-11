@@ -11,7 +11,8 @@
       "location": "local",
       "previous_flags": 0,
       "time_of_day": "morning",
-      "explanation": "A local login from a standard user in the morning with a very low risk score. Optimal action: monitor."
+      "is_fp": true,
+      "explanation": "A local login from a standard user in the morning with a very low risk score. Optimal action: ignore (since it is noise)."
     },
     {
       "id": "easy_failed_logins",
@@ -21,6 +22,7 @@
       "location": "foreign",
       "previous_flags": 1,
       "time_of_day": "midnight",
+      "is_fp": false,
       "explanation": "A foreign contractor trying to login multiple times at midnight. Elevates to high risk. Optimal action: investigate or block."
     },
     {
@@ -31,6 +33,7 @@
       "location": "foreign",
       "previous_flags": 5,
       "time_of_day": "afternoon",
+      "is_fp": false,
       "explanation": "A classic active exfiltration event with extremely high risk score and multiple previous flags. Optimal action: escalate."
     }
   ]

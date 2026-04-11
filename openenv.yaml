@@ -16,5 +16,5 @@ metadata:
 # Performance constraints
 resource_limits:
   cpu: 2
-  memory: "4Gi"
+  memory: "8Gi"
   timeout: 30

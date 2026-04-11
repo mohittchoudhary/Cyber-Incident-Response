@@ -20,78 +20,64 @@ except ImportError:
     from ..models import CIRAction, CIRObservation, CIRReward, CIRObservationExtended
 
 
-# ── Deterministic Reward Table ─────────────────────────────────────────────────
-# Keys  : (severity: str, action: str)
-# Values: (reward: float [0.0–1.0], reasoning: str)
+# ── 3D Premium Reward Table ──────────────────────────────────────────────────
+# Keys  : (severity, is_false_positive, action)
+# Values: (reward [0.0–1.0], reasoning)
 
-REWARD_TABLE: Dict[Tuple[str, str], Tuple[float, str]] = {
-    # ── CRITICAL ─────────────────────────────────────────────────────────────
-    ("critical", "escalate"): (
-        0.99, "Optimal: Critical incident correctly escalated to human incident response team.",
-    ),
-    ("critical", "block"): (
-        0.80, "Acceptable but incomplete: Block applied to critical incident, but escalation to humans is required.",
-    ),
-    ("critical", "investigate"): (
-        0.20, "Insufficient: Too slow. Critical incident requires immediate blocking and escalation.",
-    ),
-    ("critical", "monitor"): (
-        0.05, "CRITICAL FAILURE: Passive monitoring during a critical active threat.",
-    ),
-    ("critical", "ignore"): (
-        0.01, "CATASTROPHIC FAILURE: Ignored a critical threat. Maximum penalty.",
-    ),
+REWARD_TABLE: Dict[Tuple[str, bool, str], Tuple[float, str]] = {
+    # ── CRITICAL (is_fp: False) ──────────────────────────────────────────────
+    ("critical", False, "escalate"):  (0.99, "Optimal: Critical incident correctly escalated to IR team."),
+    ("critical", False, "block"):     (0.85, "Good: Automated block applied, but escalation is still required."),
+    ("critical", False, "investigate"): (0.40, "Risky: Critical alerts require immediate defensive action first."),
+    ("critical", False, "monitor"):   (0.05, "Failure: Passive monitoring during a critical breach."),
+    ("critical", False, "ignore"):    (0.01, "Disaster: Ignored a critical active threat."),
 
-    # ── HIGH ─────────────────────────────────────────────────────────────────
-    ("high", "block"): (
-        0.99, "Optimal: High-severity incident successfully blocked.",
-    ),
-    ("high", "escalate"): (
-        0.75, "Partial: Escalated effectively, but immediate automated blocking would have been faster.",
-    ),
-    ("high", "investigate"): (
-        0.40, "Insufficient: High severity demands immediate defensive action, not just investigation.",
-    ),
-    ("high", "monitor"): (
-        0.10, "FAILURE: High severity incident allowed to continue with only passive monitoring.",
-    ),
-    ("high", "ignore"): (
-        0.01, "CATASTROPHIC FAILURE: Ignored a high severity threat.",
-    ),
+    # ── HIGH (is_fp: False) ──────────────────────────────────────────────────
+    ("high", False, "block"):         (0.99, "Optimal: High-severity incident successfully blocked."),
+    ("high", False, "escalate"):      (0.85, "Good: Escalated effectively, though automated blocking is faster."),
+    ("high", False, "investigate"):   (0.50, "Partial: Investigating helps, but high severity needs action."),
+    ("high", False, "monitor"):       (0.15, "Failure: High severity incident allowed to persist."),
+    ("high", False, "ignore"):        (0.01, "Failure: Ignored high-risk threat."),
 
-    # ── MEDIUM ───────────────────────────────────────────────────────────────
-    ("medium", "investigate"): (
-        0.99, "Optimal: Medium-risk anomaly correctly marked for active investigation.",
-    ),
-    ("medium", "monitor"): (
-        0.70, "Acceptable: Monitored a medium-risk situation, but active investigation is preferred.",
-    ),
-    ("medium", "block"): (
-        0.30, "Over-reaction: Blocked a medium-risk event, potentially causing unnecessary disruption.",
-    ),
-    ("medium", "escalate"): (
-        0.15, "Escalation Abuse: Wasting senior human resources on a medium-risk anomaly.",
-    ),
-    ("medium", "ignore"): (
-        0.05, "FAILURE: Ignored medium risk anomaly completely.",
-    ),
+    # ── MEDIUM (is_fp: False) ────────────────────────────────────────────────
+    ("medium", False, "investigate"): (0.99, "Optimal: Medium-risk anomaly correctly marked for triage."),
+    ("medium", False, "monitor"):     (0.75, "Acceptable: Monitored a medium-risk situation."),
+    ("medium", False, "block"):       (0.60, "Firm: Blocked a medium-risk event to be safe."),
+    ("medium", False, "escalate"):    (0.40, "Inefficient: Wasting senior resources on a medium anomaly."),
+    ("medium", False, "ignore"):      (0.05, "Weak: Ignored a medium-risk anomaly."),
 
-    # ── LOW ──────────────────────────────────────────────────────────────────
-    ("low", "monitor"): (
-        0.99, "Optimal: Low risk effectively monitored without causing operational disruption.",
-    ),
-    ("low", "ignore"): (
-        0.75, "Acceptable: Safely ignored a very low-risk false positive.",
-    ),
-    ("low", "investigate"): (
-        0.40, "Resource Waste: Spent active SOC time investigating a low-risk event.",
-    ),
-    ("low", "block"): (
-        0.10, "Over-reaction: Blocked a low-risk user arbitrarily.",
-    ),
-    ("low", "escalate"): (
-        0.01, "Severe Escalation Abuse: Sent a non-issue to the emergency response team.",
-    ),
+    # ── LOW (is_fp: False) ───────────────────────────────────────────────────
+    ("low", False, "monitor"):        (0.99, "Optimal: Low risk effectively monitored."),
+    ("low", False, "ignore"):         (0.75, "Acceptable: Safely ignored a low-risk minor event."),
+    ("low", False, "investigate"):    (0.60, "Cautious: Investigating low-priority events."),
+    ("low", False, "block"):          (0.30, "Over-reaction: Blocked a low-risk user."),
+    ("low", False, "escalate"):       (0.05, "Abuse: Escalated a low-risk minor issue."),
+
+    # ── FALSE POSITIVES (is_fp: True) ──────────────────────────────────────────
+    ("low", True, "ignore"):          (0.99, "Elite: Correctly identified and suppressed noise."),
+    ("medium", True, "ignore"):       (0.99, "Elite: Correctly identified and suppressed noise."),
+    ("high", True, "ignore"):         (0.99, "Elite: Corrected identified noise even at higher score."),
+    ("critical", True, "ignore"):     (0.99, "Elite: Corrected identified noise even at highest score."),
+
+    ("low", True, "monitor"):         (0.85, "Acceptable: Monitored noise, suppress it next time."),
+    ("medium", True, "monitor"):      (0.80, "Acceptable: Monitored noise."),
+    ("high", True, "monitor"):        (0.80, "Acceptable: Monitored noise."),
+    ("critical", True, "monitor"):    (0.80, "Acceptable: Monitored noise."),
+
+    ("low", True, "investigate"):     (0.65, "Inefficient: Spent effort investigating noise."),
+    ("medium", True, "investigate"):  (0.65, "Inefficient: Spent effort investigating noise."),
+    ("high", True, "investigate"):     (0.65, "Inefficient: Spent effort investigating noise."),
+    ("critical", True, "investigate"): (0.65, "Inefficient: Spent effort investigating noise."),
+
+    ("low", True, "block"):           (0.10, "Op Hazard: Blocked an innocent user on noise."),
+    ("medium", True, "block"):        (0.05, "Op Hazard: Blocked an innocent user on noise."),
+    ("high", True, "block"):          (0.05, "Op Hazard: Blocked an innocent user on noise."),
+    ("critical", True, "block"):      (0.05, "Op Hazard: Blocked user on noise."),
+
+    ("low", True, "escalate"):        (0.01, "Severe Abuse: Escalated a known false positive."),
+    ("medium", True, "escalate"):     (0.01, "Severe Abuse: Escalated a known false positive."),
+    ("high", True, "escalate"):       (0.01, "Severe Abuse: Escalated a known false positive."),
+    ("critical", True, "escalate"):   (0.01, "Severe Abuse: Escalated a known false positive."),
 }
 
 
@@ -142,6 +128,7 @@ class CyberIncidentResponseEnvironment(Environment):
         self.action_history: List[str] = []
         self.episode_rewards: List[float] = []
         self.max_steps: int = MAX_STEPS.get(self.task_difficulty, 5)
+        self.cumulative_downtime: int = 0
         self._load_task()
 
     # ── Task loading ────────────────────────────────────────────────────────────
@@ -161,6 +148,7 @@ class CyberIncidentResponseEnvironment(Environment):
         self.current_case = dict(self.scenarios[0])
         self.history_length = 0
         self.attempts_on_current = 0
+        self.cumulative_downtime = 0
 
     # ── OpenEnv interface ────────────────────────────────────────────────────────
 
@@ -172,6 +160,7 @@ class CyberIncidentResponseEnvironment(Environment):
         self.episode_rewards = []
         self.history_length = 0
         self.attempts_on_current = 0
+        self.cumulative_downtime = 0
         return self._build_observation()
 
     def _build_observation(self) -> CIRObservation:
@@ -204,12 +193,25 @@ class CyberIncidentResponseEnvironment(Environment):
         elif risk >= 0.2:
             severity = "medium"
             
-        # Ground truth lookup
-        key = (severity, agent_action)
+        # Ground truth lookup (3D: severity, is_fp, action)
+        is_fp = c.get("is_fp", False)
+        key = (severity, is_fp, agent_action)
         base_reward, reasoning = REWARD_TABLE.get(
             key,
-            (0.01, f"Unknown key combination: severity={severity}, action={agent_action}")
+            (0.01, f"Unknown key combination: severity={severity}, is_fp={is_fp}, action={agent_action}")
         )
+
+        # Operational Impact Calculation
+        impact = 0
+        if agent_action == "block":
+            if c["user_role"] in ["admin", "system"]:
+                impact += 60  # Critical service disruption
+            else:
+                impact += 15  # Employee disruption
+        elif agent_action == "escalate":
+            impact += 5  # Coordination overhead
+            
+        self.cumulative_downtime += impact
         
         # Admin User override rules specifically for false positive simulation.
         # Punish arbitrary blocking of admins on non-critical endpoints.
@@ -229,11 +231,12 @@ class CyberIncidentResponseEnvironment(Environment):
         self.episode_rewards.append(final_reward_val)
         
         # Advancing scenario log
-        is_optimal = (base_reward >= 0.90)
+        # Loosened from 0.90 to 0.65 to ensure 'Good' but non-perfect actions advance the mission.
+        is_acceptable = (base_reward >= 0.65)
         self.attempts_on_current += 1
         
         done = False
-        if is_optimal or self.attempts_on_current >= 3:
+        if is_acceptable or self.attempts_on_current >= 3:
             self.current_idx += 1
             if self.current_idx >= len(self.scenarios) or self._state.step_count >= self.max_steps:
                 done = True
@@ -253,7 +256,7 @@ class CyberIncidentResponseEnvironment(Environment):
             if float(c["risk_score"]) > 0.95:
                 final_reward_val = 0.01
                 reasoning = "CATASTROPHIC FAILURE: Cyber Threat escalated beyond 95%. Network Breached."
-                done = True
+
 
         reward_obj = CIRReward(value=final_reward_val, reasoning=reasoning)
         
@@ -273,6 +276,9 @@ class CyberIncidentResponseEnvironment(Environment):
                 "role_impact_factor": 1.4 if c["user_role"] == "admin" else 1.0,
                 "hygiene_penalty_level": min(1.0, c.get("previous_flags", 0) * 0.1),
                 "severity_base": severity,
+                "is_false_positive": is_fp,
+                "operational_downtime_mins": self.cumulative_downtime,
+                "operational_damage_score": round(self.cumulative_downtime / 120, 2), # 2 hours = 1.0 damage
                 "scenario_index": min(self.current_idx + 1, len(self.scenarios)),
                 "total_scenarios": len(self.scenarios)
             },

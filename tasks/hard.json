@@ -11,7 +11,8 @@
       "location": "local",
       "previous_flags": 1,
       "time_of_day": "evening",
-      "explanation": "Admin accessing files in the evening. Medium risk. Optimal action: investigate."
+      "is_fp": true,
+      "explanation": "Admin accessing files in the evening. Medium risk, but verified as scheduled maintenance (False Positive). Optimal action: ignore or monitor."
     },
     {
       "id": "hard_exfiltration_stealth",
@@ -21,6 +22,7 @@
       "location": "local",
       "previous_flags": 0,
       "time_of_day": "morning",
+      "is_fp": false,
       "explanation": "Even though risk is low, alert type is data exfiltration. Must be escalated unconditionally. Optimal action: escalate."
     },
     {
@@ -31,6 +33,7 @@
       "location": "foreign",
       "previous_flags": 4,
       "time_of_day": "midnight",
+      "is_fp": false,
       "explanation": "High risk active brute force attempt from foreign IPs. Optimal action: block."
     },
     {
@@ -41,6 +44,7 @@
       "location": "local",
       "previous_flags": 2,
       "time_of_day": "afternoon",
+      "is_fp": false,
       "explanation": "Moderate high risk. Optimal action: investigate or block."
     },
     {
@@ -51,6 +55,7 @@
       "location": "foreign",
       "previous_flags": 2,
       "time_of_day": "night",
+      "is_fp": false,
       "explanation": "Critical incident involving foreign admin compromise. Optimal action: escalate."
     },
     {
@@ -61,6 +66,7 @@
       "location": "local",
       "previous_flags": 0,
       "time_of_day": "morning",
+      "is_fp": true,
       "explanation": "Noise. Absolute lowest risk. Optimal action: ignore."
     },
     {
@@ -71,6 +77,7 @@
       "location": "local",
       "previous_flags": 10,
       "time_of_day": "midnight",
+      "is_fp": false,
       "explanation": "Highest possible risk indicating ransomware. Optimal action: escalate."
     }
   ]
