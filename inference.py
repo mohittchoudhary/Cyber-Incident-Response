@@ -151,6 +151,7 @@ def main() -> None:
         print(f"🚨 CONNECTION ERROR: Failed to reach {API_BASE_URL}.\nDetails: {str(e)}", flush=True)
         sys.exit(1)
 
+    stats: Dict[str, dict] = {}
     tasks = ["easy", "medium", "hard"]
     for difficulty in tasks:
         TASK_NAME = f"cyber-incident-response-{difficulty}"
