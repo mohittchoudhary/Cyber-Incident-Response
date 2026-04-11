@@ -143,10 +143,15 @@ def main() -> None:
         print("ERROR: HF_TOKEN / OPENAI_API_KEY environment variable is required.", flush=True)
         sys.exit(1)
 
-    client = OpenAI(base_url=API_BASE_URL, api_key=api_key)
-    stats: Dict[str, dict] = {}
+    try:
+        client = OpenAI(base_url=API_BASE_URL, api_key=api_key)
+        # Pre-flight connectivity/auth check
+        client.models.list()
+    except Exception as e:
+        print(f"🚨 CONNECTION ERROR: Failed to reach {API_BASE_URL}.\nDetails: {str(e)}", flush=True)
+        sys.exit(1)
 
-    for difficulty in ["easy", "medium", "hard"]:
+    tasks = ["easy", "medium", "hard"]
         TASK_NAME = f"cyber-incident-response-{difficulty}"
         env = CyberIncidentResponseEnvironment(task_difficulty=difficulty)
         log_start(task=TASK_NAME, env="cir-openenv-v1", model=MODEL_NAME)
