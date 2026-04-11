@@ -26,46 +26,58 @@ except ImportError:
 
 REWARD_TABLE: Dict[Tuple[str, bool, str], Tuple[float, str]] = {
     # ── CRITICAL (is_fp: False) ──────────────────────────────────────────────
-    ("critical", False, "escalate"): (0.99, "Optimal: Critical incident correctly escalated to IR team."),
-    ("critical", False, "block"): (0.85, "Good: Automated block applied, but escalation is still required."),
-    ("critical", False, "investigate"): (0.20, "Too Slow: Critical alerts require immediate block/escalate."),
-    ("critical", False, "monitor"): (0.05, "Failure: Passive monitoring during an active critical breach."),
-    ("critical", False, "ignore"): (0.01, "Disaster: Ignored a critical active threat."),
+    ("critical", False, "escalate"):  (0.99, "Optimal: Critical incident correctly escalated to IR team."),
+    ("critical", False, "block"):     (0.85, "Good: Automated block applied, but escalation is still required."),
+    ("critical", False, "investigate"): (0.40, "Risky: Critical alerts require immediate defensive action first."),
+    ("critical", False, "monitor"):   (0.05, "Failure: Passive monitoring during a critical breach."),
+    ("critical", False, "ignore"):    (0.01, "Disaster: Ignored a critical active threat."),
 
     # ── HIGH (is_fp: False) ──────────────────────────────────────────────────
-    ("high", False, "block"): (0.99, "Optimal: High-severity incident successfully blocked."),
-    ("high", False, "escalate"): (0.80, "Acceptable: Escalated effectively, though automated blocking is faster."),
-    ("high", False, "investigate"): (0.40, "Weak: High severity demands action, not just more data."),
-    ("high", False, "monitor"): (0.10, "Failure: High severity incident allowed to persist."),
-    ("high", False, "ignore"): (0.01, "Failure: Ignored high-risk threat."),
+    ("high", False, "block"):         (0.99, "Optimal: High-severity incident successfully blocked."),
+    ("high", False, "escalate"):      (0.85, "Good: Escalated effectively, though automated blocking is faster."),
+    ("high", False, "investigate"):   (0.50, "Partial: Investigating helps, but high severity needs action."),
+    ("high", False, "monitor"):       (0.15, "Failure: High severity incident allowed to persist."),
+    ("high", False, "ignore"):        (0.01, "Failure: Ignored high-risk threat."),
 
     # ── MEDIUM (is_fp: False) ────────────────────────────────────────────────
     ("medium", False, "investigate"): (0.99, "Optimal: Medium-risk anomaly correctly marked for triage."),
-    ("medium", False, "monitor"): (0.75, "Acceptable: Monitored a medium-risk situation."),
-    ("medium", False, "block"): (0.40, "Aggressive: Blocked a medium-risk event, potentially disruptive."),
-    ("medium", False, "escalate"): (0.20, "Overboard: Wasting senior resources on a medium anomaly."),
-    ("medium", False, "ignore"): (0.05, "Weak: Ignored a medium-risk anomaly."),
+    ("medium", False, "monitor"):     (0.75, "Acceptable: Monitored a medium-risk situation."),
+    ("medium", False, "block"):       (0.60, "Firm: Blocked a medium-risk event to be safe."),
+    ("medium", False, "escalate"):    (0.40, "Inefficient: Wasting senior resources on a medium anomaly."),
+    ("medium", False, "ignore"):      (0.05, "Weak: Ignored a medium-risk anomaly."),
 
     # ── LOW (is_fp: False) ───────────────────────────────────────────────────
-    ("low", False, "monitor"): (0.99, "Optimal: Low risk effectively monitored."),
-    ("low", False, "ignore"): (0.70, "Risky: Ignored a low-risk alert that was not verified noise."),
-    ("low", False, "investigate"): (0.40, "Inefficient: Investigating low-priority events."),
-    ("low", False, "block"): (0.10, "Over-reaction: Blocked a low-risk user."),
-    ("low", False, "escalate"): (0.01, "Abuse: Escalated a low-risk minor issue."),
+    ("low", False, "monitor"):        (0.99, "Optimal: Low risk effectively monitored."),
+    ("low", False, "ignore"):         (0.75, "Acceptable: Safely ignored a low-risk minor event."),
+    ("low", False, "investigate"):    (0.60, "Cautious: Investigating low-priority events."),
+    ("low", False, "block"):          (0.30, "Over-reaction: Blocked a low-risk user."),
+    ("low", False, "escalate"):       (0.05, "Abuse: Escalated a low-risk minor issue."),
 
-    # ── FALSE POSITIVES (is_fp: True - Any Severity) ──────────────────────────
-    # The agent MUST identify these as noise to get 1.0
-    ("low", True, "ignore"): (0.99, "Elite: Corrected identified and suppressed a False Positive."),
-    ("medium", True, "ignore"): (0.99, "Elite: Corrected identified and suppressed a False Positive."),
-    ("high", True, "ignore"): (0.99, "Elite: Corrected identified and suppressed a False Positive."),
-    ("critical", True, "ignore"): (0.99, "Elite: Corrected identified and suppressed a False Positive."),
+    # ── FALSE POSITIVES (is_fp: True) ──────────────────────────────────────────
+    ("low", True, "ignore"):          (0.99, "Elite: Correctly identified and suppressed noise."),
+    ("medium", True, "ignore"):       (0.99, "Elite: Correctly identified and suppressed noise."),
+    ("high", True, "ignore"):         (0.99, "Elite: Corrected identified noise even at higher score."),
+    ("critical", True, "ignore"):     (0.99, "Elite: Corrected identified noise even at highest score."),
 
-    ("low", True, "monitor"): (0.80, "Acceptable: Monitored noise, but suppression is cleaner."),
-    ("medium", True, "monitor"): (0.70, "Wasteful: Monitoring noise instead of ignoring."),
-    
-    ("low", True, "block"): (0.05, "Operational Hazard: Blocked an innocent user on a False Positive."),
-    ("medium", True, "block"): (0.01, "Operational Hazard: Blocked an innocent user on a False Positive."),
-    ("high", True, "block"): (0.01, "Operational Hazard: Blocked an innocent user on a False Positive."),
+    ("low", True, "monitor"):         (0.85, "Acceptable: Monitored noise, suppress it next time."),
+    ("medium", True, "monitor"):      (0.80, "Acceptable: Monitored noise."),
+    ("high", True, "monitor"):        (0.80, "Acceptable: Monitored noise."),
+    ("critical", True, "monitor"):    (0.80, "Acceptable: Monitored noise."),
+
+    ("low", True, "investigate"):     (0.65, "Inefficient: Spent effort investigating noise."),
+    ("medium", True, "investigate"):  (0.65, "Inefficient: Spent effort investigating noise."),
+    ("high", True, "investigate"):     (0.65, "Inefficient: Spent effort investigating noise."),
+    ("critical", True, "investigate"): (0.65, "Inefficient: Spent effort investigating noise."),
+
+    ("low", True, "block"):           (0.10, "Op Hazard: Blocked an innocent user on noise."),
+    ("medium", True, "block"):        (0.05, "Op Hazard: Blocked an innocent user on noise."),
+    ("high", True, "block"):          (0.05, "Op Hazard: Blocked an innocent user on noise."),
+    ("critical", True, "block"):      (0.05, "Op Hazard: Blocked user on noise."),
+
+    ("low", True, "escalate"):        (0.01, "Severe Abuse: Escalated a known false positive."),
+    ("medium", True, "escalate"):     (0.01, "Severe Abuse: Escalated a known false positive."),
+    ("high", True, "escalate"):       (0.01, "Severe Abuse: Escalated a known false positive."),
+    ("critical", True, "escalate"):   (0.01, "Severe Abuse: Escalated a known false positive."),
 }
 
 
@@ -219,11 +231,12 @@ class CyberIncidentResponseEnvironment(Environment):
         self.episode_rewards.append(final_reward_val)
         
         # Advancing scenario log
-        is_optimal = (base_reward >= 0.90)
+        # Loosened from 0.90 to 0.65 to ensure 'Good' but non-perfect actions advance the mission.
+        is_acceptable = (base_reward >= 0.65)
         self.attempts_on_current += 1
         
         done = False
-        if is_optimal or self.attempts_on_current >= 3:
+        if is_acceptable or self.attempts_on_current >= 3:
             self.current_idx += 1
             if self.current_idx >= len(self.scenarios) or self._state.step_count >= self.max_steps:
                 done = True
