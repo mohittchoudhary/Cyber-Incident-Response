@@ -10,7 +10,7 @@ pinned: true
 
 # 🛡️ Cyber Incident Response — SOC Agent RL Environment
 
-**Team: Dminex**
+**Team: Dominex**
 
 > A production-grade **Reinforcement Learning environment** built on the 
 > [OpenEnv](https://github.com/openenv) framework that simulates a real-world 
