@@ -276,6 +276,12 @@ class CyberIncidentResponseEnvironment(Environment):
             
         return obs, reward_obj, done, info
 
+    def compute_final_score(self) -> float:
+        """Calculates the mean reward for the episode."""
+        if not self.episode_rewards:
+            return 0.0
+        return sum(self.episode_rewards) / len(self.episode_rewards)
+
     @property
     def state(self) -> State:
         return self._state
