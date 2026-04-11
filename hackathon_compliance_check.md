@@ -9,12 +9,14 @@ This document confirms that the **Cyber-Incident-Response** environment has unde
 | **Deployment** | HF Space returns 200 & responds to `reset()` | ✅ | Live Test |
 | **Spec** | `openenv.yaml` Compliance | ✅ | `openenv validate` |
 | **Logic** | Pydantic Models & Resilience | ✅ | **FIXED** (Removed early termination) |
+| **Logic** | Reward Compression Fixed | ✅ | **FIXED** (Removed 95% risk clipping) |
 | **Grader** | 3D Premium Table (FP Modeling) | ✅ | **IMPLEMENTED** (is_fp support) |
 | **Utility** | Operational Impact Tracking | ✅ | **IMPLEMENTED** (Downtime Tracking) |
 | **Logging** | Mandatory `[START]`, `[STEP]`, `[END]` Tags | ✅ | `inference.py` Verified |
 | **Baseline** | Reproducible `inference.py` in root | ✅ | CLI Test |
 | **Tasks** | 3+ levels (Easy, Medium, Hard) | ✅ | Task Enumeration |
 | **Rewards** | Deterministic range `[0.0, 1.0]` | ✅ | Environment.py Audit |
+| **Metadata** | Namespace Match (Dominex) | ✅ | `openenv.yaml` Verified |
 | **Infra** | vCPU: 2 | ✅ | `openenv.yaml` |
 | **Infra** | Memory: 8GB | ✅ | `openenv.yaml` (Updated to 8Gi) |
 | **Timeout** | Runtime < 20 minutes | ✅ | Benchmark |

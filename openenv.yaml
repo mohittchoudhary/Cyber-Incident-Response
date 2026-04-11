@@ -9,8 +9,8 @@ metadata:
   description: "Advanced Cyber Incident Response SOC Triage RL Environment with Mission Progress"
   category: "Security"
   difficulty: "medium"
-  author: "Mayank1337A"
-  repository: "https://github.com/hellseye/Cyber-Incident-Response"
+  author: "mohittchoudhary"
+  repository: "https://github.com/mohittchoudhary/meta-hackathon-round1"
   tags: ["security", "soc-triage", "rl-environment", "resilient"]
 
 # Performance constraints
