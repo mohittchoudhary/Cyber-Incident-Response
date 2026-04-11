@@ -10,100 +10,129 @@ pinned: true
 
 # 🛡️ Cyber Incident Response — SOC Agent RL Environment
 
+**Team: Dminex**
+
 > A production-grade **Reinforcement Learning environment** built on the 
 > [OpenEnv](https://github.com/openenv) framework that simulates a real-world 
 > Security Operations Center (SOC) triage pipeline.
 
-## 🌟 Enhanced Features
-- **Mission Progress Tracker:** Real-time UI indicator showing the current scenario index and completion status.
-- **Fail-Safe Resilience:** Robust error handling for network latency, API timeouts, and environment-specific failures across both UI and CLI.
-- **Process Supervision:** Detailed telemetry (Sentinel Insights) explaining the internal risk math for every agent action.
-- **Deterministic Reward Matrix:** High-fidelity reward signals with human-readable reasoning to guide RL agents.
+An AI agent acts as a SOC Analyst, processing security alerts from the Sentinel Risk Engine and deciding the most effective response to mitigate threats while maintaining operational business continuity.
 
----
+| Action        | Meaning                                                |
+|---------------|--------------------------------------------------------|
+| `ignore`      | False positive — noise correctly identified and suppressed. |
+| `monitor`     | Minor risk — continue tracking without active intervention. |
+| `investigate` | Medium risk — anomaly requiring deeper technical triage.    |
+| `block`       | High severity — active defense measures to halt the threat. |
+| `escalate`    | Critical threat — immediate handover to IR expert team.    |
 
-## 🏗️ Architecture
-
-```mermaid
-graph TD
-    A[RL Agent / LLM] -->|CIRAction| B(OpenEnv Server)
-    B -->|Command| C{Cyber Env}
-    C -->|Calculate| D[Risk Scoring Engine]
-    D -->|Telemetry| E[Sentinel Insights]
-    D -->|Logic| F[Reward Table]
-    C -->|State| G[CIRObservation]
-    G --> B
-    F --> B
-    E --> B
-    B -->|Extended Obs| A
-```
+Rewards are based on a **3D Grader Matrix** (Severity, False Positive Status, and Action). The environment penalizes over-reaction (blocking innocent admins), neglect (ignoring critical breaches), and operational downtime.
 
 ---
 
 ## 📁 Project Structure
 
 ```
-openev-project/
-├── Dockerfile              # Slim Docker image for deployment
+Cyber-Incident-Response/
+├── Dockerfile              # Containerized environment for hackathon submission
 ├── README.md               # This file
 ├── pyproject.toml          # Project metadata & dependencies
-├── openenv.yaml            # OpenEnv environment specification
-├── models.py               # Pydantic models: CIRObservation, CIRAction...
-├── inference.py            # Local LLM-powered Fast-Inference loop
+├── uv.lock                 # Pinned dependencies (uv)
+├── openenv.yaml            # OpenEnv environment specification (8Gi RAM)
+├── models.py               # Pydantic models: CIRObservation, CIRReward, etc.
+├── inference.py            # Local LLM-powered SOC Inference loop
+├── client.py               # Typed Python client for environment interaction
 ├── server/
-│   ├── app.py              # FastAPI + Gradio Interactive Dashboard
-│   ├── environment.py      # Core RL Environment & Logic
-│   └── requirements.txt    # Base pip dependencies
+│   ├── app.py              # FastAPI Server + Interactive Sentinel Dashboard
+│   ├── environment.py      # Core SOC RL Logic & 3D Reward Engine
+│   └── requirements.txt    # Pinned production dependencies
 └── tasks/
-    ├── easy.json           # Basic SOC scenarios
-    ├── medium.json         # Nuanced role-based scenarios 
-    └── hard.json           # Advanced Exfiltration and Ransomware
+    ├── easy.json           # 3 scenarios: Basic threat triage
+    ├── medium.json         # 5 scenarios: Nuanced role-based alerts
+    └── hard.json           # 7 scenarios: Advanced breaches & False Positives
 ```
 
 ---
 
 ## ⚡ Quick Start
 
-### 1. Install & Setup
+### Prerequisites
+
+- Python ≥ 3.10
+- [uv](https://docs.astral.sh/uv/) (recommended)
+- OpenAI / OpenRouter API Key (exported as `HF_TOKEN` for inference)
+
+### 1. Clone & Install
+
 ```bash
 git clone <repo-url> && cd Cyber-Incident-Response
+
+# Install dependencies using uv
 uv venv && uv pip install -e ".[dev]"
-export HF_TOKEN="your_token"
 ```
 
-### 2. Launch Dashboard
+### 2. Set Environment Variables
+
+```bash
+export HF_TOKEN="your_api_key_here"
+
+# Optional: Configure model infrastructure
+export API_BASE_URL="https://openrouter.ai/api/v1"
+export MODEL_NAME="google/gemini-2.0-flash-lite-001"
+```
+
+### 3. Launch Interactive Dashboard
+
 ```bash
 uv run python server/app.py
 ```
-Visit `http://localhost:7860` to see the **Mission Progress** engine in action.
+Visit `http://localhost:7860` to access the **Interactive Sentinel Dashboard** with real-time Mission Progress tracking.
 
-### 3. Run Inference Benchmark
+### 4. Run Inference Benchmark
+
 ```bash
+# Run the local evaluation suite
 uv run python inference.py
 ```
 
 ---
 
-## 🦾 Resilience & Error Handling
+## 🧩 Environment Details
 
-The **CIR-SOC** environment is built for production stability:
-- **Pre-flight Checks:** Both the UI and `inference.py` perform connectivity tests before starting tasks.
-- **Graceful Failover:** In the event of an API failure, the system falls back to a rule-based policy to prevent crash-loops.
-- **Detailed Error Reporting:** Clear, human-readable error messages are displayed for network or authentication issues.
+### Observation Schema (Sentinel Telemetry)
+
+| Field            | Type   | Description                                     |
+|------------------|--------|-------------------------------------------------|
+| `alert_type`     | string | The nature of the threat (e.g. data_exfiltration)|
+| `risk_score`     | float  | Normalized severity from `0.0` to `1.0`         |
+| `user_role`      | string | Role of actor: `admin`, `system`, `user`, etc. |
+| `location`       | string | Origin of activity: `local` or `foreign`       |
+| `previous_flags` | int    | Historical hygiene penalty count                |
+| `time_of_day`    | string | Time window of activity (e.g. `midnight`)      |
+
+### Reward & Impact 
+
+The environment tracks **Operational Damage** and **Cumulative Downtime**. Blocking a high-value `System` or `Admin` user without critical justification results in severe operational penalties, modeling real-world business constraints.
+
+### Task Tiers
+
+| Tier   | Scenarios | Max Steps | Description                           |
+|--------|-----------|-----------|---------------------------------------|
+| easy   | 3         | 5         | Unambiguous triage cases              |
+| medium | 5         | 7         | Mixed alerts with operational sensitivity|
+| hard   | 7         | 10        | Complex breaches and noise patterns   |
 
 ---
 
-## 📡 Sentinel Telemetry (Process Supervision)
+## 📡 Advanced Sentinel Tracking
 
-Provides a full logic breakdown in the `info` packet for every step. This allows for **Process Supervision** training:
-
-| Metric | Factor | Description |
-|--------|--------|-------------|
-| **Location Risk** | 1.5x | Multiplier applied for non-standard geographic access. |
-| **Role Impact** | 1.4x | Security scaling for high-privilege (Admin/System) accounts. |
-| **Hygiene Penalty** | 0.1x | Linear penalty increase based on historical `previous_flags`. |
+Every `step()` includes an `info` packet containing **Sentinel Insights**:
+- **Location Risk Factor**: 1.5x multiplier for foreign origins.
+- **Role Impact level**: 1.4x scaling for critical accounts.
+- **Downtime Counter**: Cumulative minutes of infrastructure disruption.
 
 ---
 
 ## 📄 License
-Developed for the Meta OpenEnv Hackathon 2026.
+
+Developed by **Team Dminex** for the Meta OpenEnv Hackathon 2026.
