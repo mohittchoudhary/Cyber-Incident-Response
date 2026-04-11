@@ -1,15 +1,14 @@
 from typing import Literal, Optional, Dict, Any
-from openenv.core.env_server.types import Action, Observation
 from pydantic import Field, BaseModel
 
-class CIRAction(Action):
+class CIRAction(BaseModel):
     """Action for the Cyber Incident Response Environment."""
 
     command: Literal["ignore", "monitor", "investigate", "block", "escalate"] = Field(
         ..., description="The action to take in response to the cyber incident."
     )
 
-class CIRObservation(Observation):
+class CIRObservation(BaseModel):
     """Observation from the Cyber Incident Response Environment."""
 
     alert_type: str = Field(..., description="Type of alert")

@@ -299,13 +299,15 @@ class MyEnvironment(CyberIncidentResponseEnvironment):
 
     def reset(self) -> CIRObservationExtended:
         obs = super().reset()
-        return CIRObservationExtended(
-            **obs.model_dump(),
-            reward=0.01,
-            reward_reasoning="Environment reset. Initial state.",
-            done=False,
-            info={},
-        )
+        data = obs.model_dump()
+        # Ensure we don't have multiple values for these keys
+        data.update({
+            "reward": 0.01,
+            "reward_reasoning": "Environment reset. Initial state.",
+            "done": False,
+            "info": {},
+        })
+        return CIRObservationExtended(**data)
 
     def step(self, action: CIRAction) -> CIRObservationExtended: # type: ignore
         # Prevent stepping after episode is done
@@ -313,10 +315,11 @@ class MyEnvironment(CyberIncidentResponseEnvironment):
             raise Exception("Episode already finished. Call reset().")
 
         obs, reward, done, info = super().step(action)
-        return CIRObservationExtended(
-            **obs.model_dump(),
-            reward=reward.value,
-            reward_reasoning=reward.reasoning,
-            done=done,
-            info=info,
-        )
+        data = obs.model_dump()
+        data.update({
+            "reward": reward.value,
+            "reward_reasoning": reward.reasoning,
+            "done": done,
+            "info": info,
+        })
+        return CIRObservationExtended(**data)
