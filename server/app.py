@@ -199,15 +199,9 @@ Or connect directly:
     btn_state.click(handle_get_state, [], [status_disp, reward_disp, json_out])
     btn_audit.click(run_security_audit, [a_diff, a_token], [a_logs])
 
-# ── MOUNT GRADIO AT /ui AND REDIRECT ──────────────────────────────────────────
-# This avoids shadowing by the built-in OpenEnv playground on HF Spaces
-from fastapi.responses import RedirectResponse
-
-@app.get("/")
-async def root_redirect():
-    return RedirectResponse(url="/ui")
-
-app = gr.mount_gradio_app(app, demo, path="/ui")
+# ── MOUNT GRADIO LAST ──────────────────────────────────────────────────────────
+# Mounting at root / ensures immediate accessibility on HF Spaces
+app = gr.mount_gradio_app(app, demo, path="/")
 
 def main():
     import uvicorn
