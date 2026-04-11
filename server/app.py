@@ -67,11 +67,13 @@ def format_telemetry(info: dict) -> str:
     - **Hygiene Penalty:** {tel.get('hygiene_penalty_level', 0.0):.2f}
     """
 
-def format_progress(info: dict) -> str:
+def format_progress(info: dict, done: bool = False) -> str:
     """Formats the Mission Progress display."""
     tel = info.get("sentinel_telemetry", {})
     idx = tel.get("scenario_index", 1)
     total = tel.get("total_scenarios", 1)
+    if done or idx > total:
+        return f"#### 🎯 Mission Progress: COMPLETED ({total}/{total})"
     percent = (idx / total) * 100
     return f"#### 🎯 Mission Progress: Scenario {idx} of {total} ({percent:.0f}%)"
 
@@ -99,7 +101,7 @@ def handle_step(action: str):
         status = f"✅ Step complete! {'🏁 Done!' if done else ''}"
         reward_info = f"Reward: {reward.value:.4f} | Done: {done}"
         telemetry = format_telemetry(info)
-        progress = format_progress(info)
+        progress = format_progress(info, done=done)
         
         return status, reward_info, json.dumps({
             "obs": _last_obs_session.model_dump(), 
@@ -114,7 +116,10 @@ def handle_step(action: str):
 def handle_get_state():
     global _env_session, _last_obs_session
     if _env_session is None or _last_obs_session is None: return "⚠️ No session.", "", "{}", "", "#### 🎯 Mission Progress: N/A"
-    return "✅ State retrieved!", f"Step: {_env_session.state.step_count}", json.dumps({"obs": _last_obs_session.model_dump()}, indent=2), "State refreshed.", format_progress(_env_session.step(CIRAction(command="monitor"))[3] if _env_session.state.step_count > 0 else {"sentinel_telemetry": {"scenario_index": 1, "total_scenarios": len(_env_session.scenarios)}})
+    return "✅ State retrieved!", f"Step: {_env_session.state.step_count}", json.dumps({"obs": _last_obs_session.model_dump()}, indent=2), "State refreshed.", format_progress(
+        {"sentinel_telemetry": {"scenario_index": _env_session.current_idx + 1, "total_scenarios": len(_env_session.scenarios)}},
+        done=(_env_session.current_idx >= len(_env_session.scenarios))
+    )
 
 def run_security_audit(difficulty: str, user_token: str) -> Generator[str, None, None]:
     log_queue = queue.Queue(); accumulated = []
