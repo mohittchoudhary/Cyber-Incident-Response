@@ -245,6 +245,14 @@ with CyberIncidentResponseEnv(base_url="https://mayank1337a-cyber-incident-respo
         with gr.Column():
             with gr.Accordion("📡 Sentinel Insights (Process Supervision)", open=True):
                 telemetry_disp = gr.Markdown("Waiting for first step...", elem_classes=["telemetry-card"])
+                gr.Markdown("""
+                ---
+                #### 📖 Sentinel Legend
+                - **Base Severity:** The intrinsic threat level of the incident type.
+                - **Location Risk:** Multiplier (1.5x) applied if access originates from a `foreign` location.
+                - **Role Impact:** Multiplier (1.4x) applied for `admin` or `system` account alerts.
+                - **Hygiene Penalty:** Linear increase based on the user's historical `previous_flags`.
+                """)
         with gr.Column():
             gr.Markdown("### 🤝 Contribute")
             gr.Markdown("OpenEnv environment: `Mayank1337A/Cyber-Incident-Response`.")
