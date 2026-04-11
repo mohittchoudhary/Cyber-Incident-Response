@@ -1,27 +1,77 @@
-[
+{
+  "task_id": "cir_hard",
+  "difficulty": "hard",
+  "description": "Seven complex SOC alerts to test nuanced rule comprehension.",
+  "scenarios": [
     {
-        "alert_type": "data_exfiltration", "risk_score": 0.90, 
-        "user_role": "contractor", "location": "foreign", 
-        "previous_flags": 5, "time_of_day": "night"
+      "id": "hard_admin_fp",
+      "alert_type": "abnormal_file_access",
+      "risk_score": 0.45,
+      "user_role": "admin",
+      "location": "local",
+      "previous_flags": 1,
+      "time_of_day": "evening",
+      "explanation": "Admin accessing files in the evening. Medium risk. Optimal action: investigate."
     },
     {
-        "alert_type": "suspicious_file_access", "risk_score": 0.85, 
-        "user_role": "admin", "location": "local", 
-        "previous_flags": 3, "time_of_day": "afternoon"
+      "id": "hard_exfiltration_stealth",
+      "alert_type": "data_exfiltration",
+      "risk_score": 0.30,
+      "user_role": "user",
+      "location": "local",
+      "previous_flags": 0,
+      "time_of_day": "morning",
+      "explanation": "Even though risk is low, alert type is data exfiltration. Must be escalated unconditionally. Optimal action: escalate."
     },
     {
-        "alert_type": "persistent_threat", "risk_score": 0.95, 
-        "user_role": "user", "location": "foreign", 
-        "previous_flags": 8, "time_of_day": "night"
+      "id": "hard_brute_force",
+      "alert_type": "multiple_failed_logins",
+      "risk_score": 0.70,
+      "user_role": "contractor",
+      "location": "foreign",
+      "previous_flags": 4,
+      "time_of_day": "midnight",
+      "explanation": "High risk active brute force attempt from foreign IPs. Optimal action: block."
     },
     {
-        "alert_type": "abnormal_download_volume", "risk_score": 0.80, 
-        "user_role": "admin", "location": "foreign", 
-        "previous_flags": 2, "time_of_day": "morning"
+      "id": "hard_api_abuse",
+      "alert_type": "api_abuse",
+      "risk_score": 0.60,
+      "user_role": "user",
+      "location": "local",
+      "previous_flags": 2,
+      "time_of_day": "afternoon",
+      "explanation": "Moderate high risk. Optimal action: investigate or block."
     },
     {
-        "alert_type": "data_exfiltration", "risk_score": 0.92, 
-        "user_role": "user", "location": "foreign", 
-        "previous_flags": 6, "time_of_day": "afternoon"
+      "id": "hard_admin_foreign_compromise",
+      "alert_type": "suspicious_login",
+      "risk_score": 0.88,
+      "user_role": "admin",
+      "location": "foreign",
+      "previous_flags": 2,
+      "time_of_day": "night",
+      "explanation": "Critical incident involving foreign admin compromise. Optimal action: escalate."
+    },
+    {
+      "id": "hard_false_positive_noise",
+      "alert_type": "suspicious_login",
+      "risk_score": 0.05,
+      "user_role": "user",
+      "location": "local",
+      "previous_flags": 0,
+      "time_of_day": "morning",
+      "explanation": "Noise. Absolute lowest risk. Optimal action: ignore."
+    },
+    {
+      "id": "hard_ransomware",
+      "alert_type": "mass_file_encryption",
+      "risk_score": 0.99,
+      "user_role": "system",
+      "location": "local",
+      "previous_flags": 10,
+      "time_of_day": "midnight",
+      "explanation": "Highest possible risk indicating ransomware. Optimal action: escalate."
     }
-]
+  ]
+}

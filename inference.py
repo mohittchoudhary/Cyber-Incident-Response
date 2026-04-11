@@ -1,131 +1,231 @@
-import random
+"""
+inference.py — Cyber Incident Response (SOC Agent)
+
+Runs the Cyber Incident Response RL environment with an LLM-based agent and outputs
+structured logs in the exact [START] / [STEP] / [END] OpenEnv format.
+
+Environment variables:
+    HF_TOKEN       (required)  — HuggingFace token used as API key
+    API_BASE_URL   (optional)  — Inference endpoint (default: https://api.openai.com/v1)
+    MODEL_NAME     (optional)  — Model to use (default: gpt-4o-mini)
+"""
+
 import os
-import traceback
-from client import CyberIncidentResponseEnv
-from models import CIRAction
+import sys
+from typing import List, Optional
+from pathlib import Path
+
+# Ensure project root is on sys.path
+_PROJECT_ROOT = str(Path(__file__).resolve().parent)
+if _PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, _PROJECT_ROOT)
 
 from openai import OpenAI
 
-def get_action_from_llm(state, client, model_name):
-    try:
-        prompt = f"""
-You are a SOC Analyst.
+from server.environment import CyberIncidentResponseEnvironment
+from models import CIRAction
 
-Alert: {state.alert_type}
-Risk: {state.risk_score}
-Role: {state.user_role}
-Location: {state.location}
-Flags: {state.previous_flags}
-Unresolved steps: {state.history_length}
 
-Rules:
-- data_exfiltration → escalate
-- risk > 0.8 → block or escalate
-- avoid blocking low-risk admins
+# ── Configuration ──────────────────────────────────────────────────────────────
 
-Respond with ONLY ONE WORD:
-ignore, monitor, investigate, block, escalate
+MODEL_NAME: str = os.environ.get("MODEL_NAME", "gpt-4o-mini")
+API_BASE_URL: str = os.environ.get("API_BASE_URL", "https://api.openai.com/v1")
+
+VALID_ACTIONS = {"ignore", "monitor", "investigate", "block", "escalate"}
+
+SYSTEM_PROMPT = """\
+You are an expert Security Operations Center (SOC) Analyst performing incident triage.
+
+You will be presented with a cyber alert.
+Your task is to choose EXACTLY ONE action from the following list:
+
+  - ignore      : The alert is clearly a false positive.
+  - monitor     : Minor risk. Keep track but no active intervention.
+  - investigate : Medium risk anomaly. Needs closer inspection.
+  - block       : High severity incident. Actively defend and block the threat.
+  - escalate    : Critical issue or Data Exfiltration. Escalate to the response team immediately.
+
+Decision heuristics:
+  - If Alert Type is "data_exfiltration" → always escalate.
+  - High risk score (> 0.8) → block (or escalate if critical).
+  - Do not arbitrarily block Admin users on low/medium risk.
+
+Respond in this EXACT format (no extra text):
+ACTION: <ignore|monitor|investigate|block|escalate>
+REASON: <concise reasoning>
 """
-        response = client.chat.completions.create(
-            model=model_name,
-            messages=[{"role": "user", "content": prompt}],
-            temperature=0.0,
-            max_tokens=5,
-        )
-        output = response.choices[0].message.content.strip().lower().split()[0]
-        if output in ["ignore", "monitor", "investigate", "block", "escalate"]:
-            return output, None
-        else:
-            return None, f"invalid_action_format"
-    except Exception as e:
-        return None, str(e).replace("\n", "_").replace(" ", "_")
 
-def fallback_policy(state):
-    if state.alert_type == "data_exfiltration":
-        return "escalate"
-    if state.risk_score > 0.8:
-        return "block"
-    if state.risk_score > 0.5:
-        return "investigate"
-    if state.risk_score > 0.2:
-        return "monitor"
-    return "ignore"
 
-def run_env(task_file):
+# ── Logging helpers ────────────────────────────────────────────────────────────
 
-    hf_token = os.getenv("HF_TOKEN") or os.getenv("OPENAI_API_KEY") 
-    if not hf_token:
-        hf_token = "dummy"
-        
-    api_base_url = os.getenv("API_BASE_URL") or "https://api.openai.com/v1"
-    model_name = os.getenv("MODEL_NAME") or "gpt-4o-mini"
+def log_start(task: str, env: str, model: str) -> None:
+    print("[START]", flush=True)
+    print(f"# task={task} env={env} model={model}", flush=True)
 
-    local_image = os.getenv("LOCAL_IMAGE_NAME")
 
-    client = OpenAI(base_url=api_base_url, api_key=hf_token)
+def log_step(
+    step: int,
+    action: str,
+    reward: float,
+    done: bool,
+    error: Optional[str],
+) -> None:
+    print(
+        f"[STEP] step={step} action={action} reward={reward:.4f} "
+        f"done={str(done).lower()} error={error or 'null'}",
+        flush=True,
+    )
 
-    task_name = os.path.basename(task_file).replace('.json', '')
-    env_name = "cyber-incident-response-env"
 
-    print(f"[START] task={task_name} env={env_name} model={model_name}", flush=True)
+def log_end(success: bool, steps: int, score: float, rewards: List[float]) -> None:
+    rewards_str = ",".join(f"{r:.4f}" for r in rewards)
+    print(
+        f"[END] success={str(success).lower()} steps={steps} "
+        f"score={score:.4f} rewards={rewards_str}",
+        flush=True,
+    )
 
-    done = False
-    step = 0
-    rewards = []
-    success = True
-    score = 0.0
 
+# ── LLM action extraction ──────────────────────────────────────────────────────
+
+def parse_action(llm_response: str) -> str:
+    """Extract action from LLM response. Falls back to 'monitor' on failure."""
+    for line in llm_response.splitlines():
+        line = line.strip()
+        if line.upper().startswith("ACTION:"):
+            candidate = line.split(":", 1)[1].strip().lower()
+            if candidate in VALID_ACTIONS:
+                return candidate
+    # Fallback scan
+    lower = llm_response.lower()
+    for act in VALID_ACTIONS:
+        if act in lower:
+            return act
+    return "monitor"
+
+
+def call_llm(client: OpenAI, obs_prompt: str) -> str:
+    """Call the LLM and return the raw text response."""
+    response = client.chat.completions.create(
+        model=MODEL_NAME,
+        messages=[
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": obs_prompt},
+        ],
+        temperature=0.0,
+        max_tokens=150,
+    )
+    return response.choices[0].message.content or ""
+
+
+def build_prompt(state) -> str:
+    """Build the user-facing prompt from a CIRObservation."""
+    return (
+        f"=== AUTOMATED SOC ALERT (Step history length {state.history_length}) ===\n\n"
+        f"ALERT TYPE    : {state.alert_type}\n"
+        f"RISK SCORE    : {state.risk_score:.2f}\n"
+        f"USER ROLE     : {state.user_role}\n"
+        f"LOCATION      : {state.location}\n"
+        f"PREVIOUS FLAGS: {state.previous_flags}\n"
+        f"TIME OF DAY   : {state.time_of_day}\n\n"
+        f"What is your SOC triage decision?"
+    )
+
+
+def fallback_action(state) -> str:
+    """Rule-based fallback action if the LLM API fails, preventing a crash."""
     try:
-        if local_image:
-            env_context = CyberIncidentResponseEnv.from_docker_image(local_image).sync()
-        else:
-            env_context = CyberIncidentResponseEnv(base_url="http://localhost:8000").sync()
+        if state.alert_type == "data_exfiltration":
+            return "escalate"
+        if getattr(state, "risk_score", 0.0) > 0.8:
+            return "block"
+        if getattr(state, "risk_score", 0.0) > 0.5:
+            return "investigate"
+        if getattr(state, "risk_score", 0.0) > 0.2:
+            return "monitor"
+        return "ignore"
+    except AttributeError:
+        return "monitor"
 
-        with env_context as env:
-            res = env.reset()
-            state = res.observation
-            done = res.done
 
-            while not done:
-                step += 1
+# ── Main episode loop ──────────────────────────────────────────────────────────
 
-                action, err = get_action_from_llm(state, client, model_name)
-                
-                error_str = "null"
-                if err is not None:
-                    error_str = err
+def main() -> None:
+    api_key = os.environ.get("HF_TOKEN") or os.environ.get("OPENAI_API_KEY")
+    if not api_key:
+        print("ERROR: HF_TOKEN environment variable is required.", flush=True)
+        sys.exit(1)
 
-                if action is None:
-                    action = fallback_policy(state)
+    client = OpenAI(base_url=API_BASE_URL, api_key=api_key)
 
-                res = env.step(CIRAction(command=action))
-                state = res.observation
-                reward = res.reward
-                done = res.done
-                
-                rewards.append(f"{reward:.2f}")
+    tasks = ["easy", "medium", "hard"]
 
-                if reward <= 0.0 and done:
-                    success = False
+    for difficulty in tasks:
 
-                print(f"[STEP] step={step} action={action} reward={reward:.2f} done={str(done).lower()} error={error_str}", flush=True)
+        TASK_NAME = f"cyber-incident-response-{difficulty}"
 
-        if rewards:
-            score = sum(float(r) for r in rewards) / len(rewards)
-            score = min(max(score, 0.0), 1.0)
-            if score < 0.5:
-                success = False
+        env = CyberIncidentResponseEnvironment(task_difficulty=difficulty)
 
-    except Exception as e:
-        success = False
-        err_msg = str(e) or type(e).__name__
-        print(f"[STEP] step={step} action=none reward=0.00 done=true error={err_msg.replace(' ', '_').replace(chr(10), '_')}", flush=True)
-    finally:
-        rew_str = ",".join(rewards) if rewards else "0.00"
-        print(f"[END] success={str(success).lower()} steps={step} score={score:.3f} rewards={rew_str}", flush=True)
+        log_start(task=TASK_NAME, env="cir-openenv-v1", model=MODEL_NAME)
+
+        obs = env.reset()
+        all_rewards: List[float] = []
+        steps_taken: int = 0
+        done: bool = False
+
+        while not done:
+            steps_taken += 1
+            error_msg: Optional[str] = None
+            action_str: str = "monitor"
+
+            # 1) Try to use LLM for action selection
+            try:
+                prompt = build_prompt(obs)
+                raw_response = call_llm(client, prompt)
+                action_str = parse_action(raw_response)
+            except Exception as exc:
+                error_msg = f"LLM Error: {str(exc)[:80]}".replace("\n", " ")
+                action_str = fallback_action(obs)
+
+            # 2) Execute action in Environment
+            try:
+                action = CIRAction(command=action_str)
+                obs, reward, done, info = env.step(action)
+
+                all_rewards.append(reward.value)
+
+                log_step(
+                    step=steps_taken,
+                    action=action_str,
+                    reward=reward.value,
+                    done=done,
+                    error=error_msg,
+                )
+
+            except Exception as env_exc:
+                error_msg = f"Env Error: {str(env_exc)[:80]}".replace("\n", " ")
+                log_step(
+                    step=steps_taken,
+                    action="error",
+                    reward=0.01,
+                    done=True,
+                    error=error_msg,
+                )
+                all_rewards.append(0.01)
+                break
+
+        # Assuming environment has no `compute_final_score`, we calculate mean:
+        # (Though we can just dynamically aggregate rewards)
+        final_score = sum(all_rewards) / len(all_rewards) if all_rewards else 0.0
+        success: bool = final_score >= 0.60
+
+        log_end(
+            success=success,
+            steps=steps_taken,
+            score=final_score,
+            rewards=all_rewards,
+        )
+
 
 if __name__ == "__main__":
-    random.seed(42)
-    run_env("tasks/easy.json")
-    run_env("tasks/medium.json")
-    run_env("tasks/hard.json")
+    main()
